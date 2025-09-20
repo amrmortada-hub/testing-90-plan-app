@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Family Supplements + Meals + Exercise Tracker</title>
+<style>
+  :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--accent:#22c55e;--warn:#f59e0b;--danger:#ef4444;--ink:#e5e7eb}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;background:linear-gradient(180deg,#0b1025,#0f172a);color:var(--ink)}
+  header{position:sticky;top:0;z-index:5;background:#0b1025cc;backdrop-filter:blur(10px);border-bottom:1px solid #1f2937}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px}
+  h1{margin:0;font-size:20px;letter-spacing:.3px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  select,button,input,textarea{background:#0b1228;color:var(--ink);border:1px solid #243049;border-radius:10px;padding:10px 12px}
+  button{cursor:pointer}
+  main{max-width:1120px;margin:18px auto;display:grid;grid-template-columns:320px 1fr;gap:16px;padding:0 18px}
+  .card{background:var(--card);border:1px solid #1f2937;border-radius:16px;padding:14px}
+  .title{font-weight:700;color:#cbd5e1;margin:0 0 8px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#0b1228;border:1px solid #223047;color:#cbd5e1;font-size:12px}
+  .grid{display:grid;gap:8px}
+  .section{margin-top:12px}
+  .tabs{display:flex;gap:6px;margin:10px 0}
+  .tab{padding:8px 12px;border-radius:12px;border:1px solid #223047;background:#0b1228;color:#cbd5e1;cursor:pointer}
+  .tab.active{background:#1f2a44;color:white;border-color:#2f3b58}
+  .list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px dashed #27324a;border-radius:12px}
+  .muted{color:var(--muted);font-size:12px}
+  .kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .kpi .card{padding:10px;text-align:center}
+  .ok{color:var(--accent)} .warn{color:var(--warn)} .bad{color:var(--danger)}
+  .day-row{display:grid;grid-template-columns:120px 1fr 120px 70px;gap:8px;align-items:center}
+  .small{font-size:12px}
+  .right{display:flex;justify-content:flex-end;gap:8px}
+  .footer{opacity:.7;font-size:12px;margin-top:8px}
+  .note{border-left:3px solid #334155;padding-left:10px;margin:6px 0;color:#cbd5e1}
+  .flex{display:flex;gap:8px;align-items:center}
+  .hidden{display:none}
+  textarea{min-height:90px}
+  table{width:100%;border-collapse:collapse}
+  th,td{border:1px solid #223047;padding:8px}
+  th{background:#14203a}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap row">
+    <h1>Family Health Planner</h1>
+    <span class="pill" id="syncPill">Sync: Local</span>
+    <div class="right" style="margin-left:auto">
+      <select id="profileSel"></select>
+      <select id="programDay">
+        <option value="1">Day 1</option>
+        <option value="2">Day 2</option>
+        <option value="3">Day 3</option>
+        <option value="4">Day 4</option>
+        <option value="5">Day 5</option>
+        <option value="6">Day 6</option>
+        <option value="7">Day 7</option>
+      </select>
+      <button id="exportCsv">Export CSV</button>
+      <button id="resetDay">Reset Today</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <aside class="card">
+    <div class="title">Daily Schedule</div>
+    <div class="grid small">
+      <label>Wake <input id="timeWake" type="time" value="04:00"></label>
+      <label>Breakfast <input id="timeBreakfast" type="time" value="05:30"></label>
+      <label>Snack AM <input id="timeSnack1" type="time" value="08:00"></label>
+      <label>Lunch <input id="timeLunch" type="time" value="12:00"></label>
+      <label>Snack PM <input id="timeSnack2" type="time" value="15:00"></label>
+      <label>Dinner <input id="timeDinner" type="time" value="18:00"></label>
+      <label>Snack Eve <input id="timeSnack3" type="time" value="19:45"></label>
+      <label>Bed <input id="timeBed" type="time" value="20:00"></label>
+    </div>
+
+    <div class="section">
+      <div class="title">Tabs</div>
+      <div class="tabs">
+        <button class="tab active" data-tab="program">Program</button>
+        <button class="tab" data-tab="supps">Supplements</button>
+        <button class="tab" data-tab="meals">Meals</button>
+        <button class="tab" data-tab="exercise">Exercise</button>
+        <button class="tab" data-tab="notes">Notes</button>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="title">Today KPIs</div>
+      <div class="kpi">
+        <div class="card"><div class="muted">Supps</div><div id="kSupp">0%</div></div>
+        <div class="card"><div class="muted">Meals</div><div id="kMeals">0%</div></div>
+        <div class="card"><div class="muted">Exercise</div><div id="kEx">0%</div></div>
+        <div class="card"><div class="muted">Hydration</div><div id="kH2O">0 / 8</div></div>
+      </div>
+      <div class="section">
+        <div class="title">Water</div>
+        <div class="row"><button id="h2oMinus">–</button><div id="h2oCount">0</div><button id="h2oPlus">+</button><span class="muted">glasses</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <section class="card">
+    <!-- PROGRAM TAB -->
+    <div id="tab-program">
+      <div class="title">Program Day <span id="programDayLabel">1</span> — Checklist</div>
+      <div class="grid">
+        <div class="card">
+          <div class="title">Training</div>
+          <table id="programTrainingTable">
+            <thead><tr><th>#</th><th>Exercise</th><th>Reps / Sets</th><th>Done</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="title">Meals (6 feedings)</div>
+          <table id="programMealsTable">
+            <thead><tr><th>Time</th><th>Meal</th><th>Done</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="note" id="programNotes"></div>
+      </div>
+    </div>
+
+    <!-- SUPPLEMENTS TAB -->
+    <div id="tab-supps" class="hidden">
+      <div class="title">Supplements Checklist</div>
+      <div class="row" style="margin-bottom:8px">
+        <button id="customizeSupps">Customize for this profile</button>
+        <span class="muted">Adults-only items are hidden for minors automatically.</span>
+      </div>
+      <div id="suppList" class="grid"></div>
+      <div class="note">Use the button above to choose which supplements appear for the selected profile. Your choices are saved locally per profile. Times shown align to your Daily Schedule.</div>
+    </div>
+
+    <!-- MEALS TAB -->
+    <div id="tab-meals" class="hidden">
+      <div class="title">Meals (free-form)</div>
+      <div id="mealList" class="grid"></div>
+    </div>
+
+    <!-- EXERCISE TAB -->
+    <div id="tab-exercise" class="hidden">
+      <div class="title">Exercise Plan Overview</div>
+      <div id="exWeek" class="grid"></div>
+    </div>
+
+    <!-- NOTES TAB -->
+    <div id="tab-notes" class="hidden">
+      <div class="title">Notes</div>
+      <textarea id="notes" placeholder="Log energy, hunger, sleep, steps..."></textarea>
+      <div class="right"><button id="saveNotes">Save Notes</button></div>
+    </div>
+
+    <div class="footer muted">Data is stored locally and can optionally sync to Firebase if configured.</div>
+  </section>
+</main>
+
+<script>
+/*************************
+ * Supplements: master list
+ *************************/
+const SUPPS = {
+  water: {name:"Water – 500 ml", time:"Wake"},
+  ashw: {name:"Ashwagandha (KSM-66)", time:"After Breakfast", adultOnly:true},
+  omega: {name:"Omega-3 (Fish Oil)", time:"After Breakfast"},
+  d3: {name:"Vitamin D3", time:"With Lunch"},
+  mv: {name:"Multivitamin (Centrum Silver)", time:"With Lunch"},
+  zinc: {name:"Zinc 50 mg", time:"With Dinner"},
+  taurine: {name:"Taurine 1000 mg", time:"Morning"},
+  resv: {name:"Trans-Resveratrol", time:"With Breakfast", adultOnly:true},
+  dhea: {name:"DHEA 25 mg", time:"Morning", adultOnly:true},
+  lithium: {name:"Lithium Orotate 5 mg", time:"Evening", adultOnly:true},
+  spirulina: {name:"Spirulina", time:"Breakfast"},
+  chlorella: {name:"Chlorella", time:"Breakfast"},
+  ginkgo: {name:"Ginkgo Biloba", time:"Morning"},
+  garlic: {name:"Garlic 5000", time:"With Food"},
+  melatonin: {name:"Melatonin 3 mg", time:"Before Bed"},
+  hyaluronic: {name:"Hyaluronic Acid", time:"Anytime"},
+  cakg: {name:"Calcium AKG", time:"Morning"},
+  nad: {name:"NAD+ 300 mg", time:"Morning"},
+  arginine: {name:"L-Arginine 1000 mg", time:"Pre-workout"},
+  lysine: {name:"L-Lysine 1000 mg", time:"Morning"},
+  tyrosine: {name:"L-Tyrosine 500 mg", time:"Morning"},
+  nac: {name:"NAC 1000 mg", time:"Morning"},
+  bsprouts: {name:"Broccoli Sprouts Extract", time:"With Lunch"},
+  vitE: {name:"Vitamin E (400 IU)", time:"With Dinner"},
+  coq10: {name:"CoQ10 100 mg", time:"With Dinner"},
+  enzymes: {name:"Super Enzymes", time:"With Meals"},
+  psyllium: {name:"Psyllium Husk + Apple Pectin", time:"Evening"},
+  milkthistle: {name:"Milk Thistle Extract", time:"With Dinner"},
+  lutein: {name:"Lutein & Zeaxanthin", time:"With Lunch"},
+  glucosamine: {name:"Glucosamine Sulfate", time:"With Breakfast"},
+  mag_gly: {name:"Magnesium Glycinate (Doctor's Best)", time:"Evening"},
+  mag_taurate: {name:"Magnesium Taurate+ (KAL)", time:"Evening"},
+  mag_threonate: {name:"Magnesium L-Threonate (Magtein)", time:"Evening"}
+};
+
+/*************************
+ * Profiles (with ages)
+ *************************/
+const PROFILES = {
+  "You (44)": {age:44, wake:"04:00", bed:"20:00", supps:["water","ashw","omega","d3","mv","zinc","taurine","resv","spirulina","chlorella","ginkgo","garlic","melatonin","hyaluronic","cakg","nad","arginine","lysine","tyrosine","nac","bsprouts","vitE","coq10","enzymes","psyllium","milkthistle","lutein","glucosamine","mag_gly","mag_taurate","mag_threonate"]},
+  "Wife (41)": {age:41, wake:"04:30", bed:"20:30", supps:["water","ashw","omega","d3","mv","zinc","resv","spirulina","chlorella","garlic","hyaluronic","nad","lysine","nac","bsprouts","vitE","coq10","enzymes","psyllium","milkthistle","lutein","glucosamine","mag_gly","mag_taurate","mag_threonate"]},
+  "Son (16)": {age:16, wake:"05:45", bed:"21:30", supps:["water","omega","d3","spirulina","chlorella","taurine","arginine","lysine","tyrosine","nac","ginkgo","enzymes"]},
+  "Daughter (13)": {age:13, wake:"06:15", bed:"21:00", supps:["water","d3","spirulina","chlorella","enzymes"]},
+  "Daughter (8)": {age:8, wake:"06:30", bed:"20:30", supps:["water","spirulina"]},
+  "Custom": {age:30, wake:"05:30", bed:"21:30", supps:Object.keys(SUPPS)}
+};
+
+/*************************
+ * Helpers: schedule-aware labels
+ *************************/
+function getScheduleTimes(){
+  return {
+    Wake: document.getElementById('timeWake').value,
+    Breakfast: document.getElementById('timeBreakfast').value,
+    "After Breakfast": document.getElementById('timeBreakfast').value,
+    "With Breakfast": document.getElementById('timeBreakfast').value,
+    "Snack AM": document.getElementById('timeSnack1').value,
+    "With Lunch": document.getElementById('timeLunch').value,
+    Lunch: document.getElementById('timeLunch').value,
+    "Snack PM": document.getElementById('timeSnack2').value,
+    "With Dinner": document.getElementById('timeDinner').value,
+    Dinner: document.getElementById('timeDinner').value,
+    "Snack Eve": document.getElementById('timeSnack3').value,
+    Evening: document.getElementById('timeDinner').value,
+    Morning: document.getElementById('timeBreakfast').value,
+    "Before Bed": document.getElementById('timeBed').value,
+    Anytime: '—',
+    "Pre-workout": document.getElementById('timeSnack1').value
+  };
+}
+
+function scheduleTag(label){
+  const t = getScheduleTimes();
+  const hh = t[label];
+  return hh ? `<span class="muted small">${hh}</span>` : `<span class="muted small">${label}</span>`;
+}
+
+/*************************
+ * Persisted selections per profile
+ *************************/
+function getProfileKey(){return document.getElementById('profileSel').value}
+function loadSel(){ try{ return JSON.parse(localStorage.getItem('suppSel:'+getProfileKey())) || null }catch(e){ return null } }
+function saveSel(arr){ localStorage.setItem('suppSel:'+getProfileKey(), JSON.stringify(arr)) }
+
+/*************************
+ * Render Supplements
+ *************************/
+function renderSupplements(){
+  const prof = PROFILES[getProfileKey()];
+  const suppWrap = document.getElementById('suppList');
+  suppWrap.innerHTML='';
+
+  // chose set: custom selection or profile defaults
+  const stored = loadSel();
+  const list = stored ? stored : prof.supps;
+
+  list.forEach(key=>{
+    const s = SUPPS[key];
+    if(!s) return;
+    if(prof.age < 18 && s.adultOnly) return; // hide adult-only for minors
+    const row = document.createElement('div'); row.className='day-row';
+    row.innerHTML = `<div>${scheduleTag(s.time)}</div><div><input type="checkbox"> ${s.name} ${s.adultOnly?'<span class="muted small">(18+)</span>':''}</div>`;
+    suppWrap.appendChild(row);
+  });
+}
+
+/*************************
+ * Customize modal
+ *************************/
+function openCustomize(){
+  const prof = PROFILES[getProfileKey()];
+  let sel = new Set(loadSel() || prof.supps);
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center;z-index:50';
+  overlay.innerHTML = `
+    <div style="background:#0b1228;border:1px solid #223047;border-radius:14px;max-width:720px;width:90%;padding:16px;color:#e5e7eb">
+      <div class="title">Customize Supplements for ${getProfileKey()}</div>
+      <div class="grid" style="max-height:50vh;overflow:auto">
+        ${Object.entries(SUPPS).map(([k,v])=>{
+          const disabled = (prof.age<18 && v.adultOnly) ? 'disabled' : '';
+          const checked = sel.has(k) ? 'checked' : '';
+          const ao = v.adultOnly?'<span class="muted">(18+)</span>':'';
+          return `<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" data-k="${k}" ${checked} ${disabled}> ${v.name} <span class="muted small">— ${v.time}</span> ${ao}</label>`
+        }).join('')}
+      </div>
+      <div class="right" style="margin-top:10px">
+        <button id="cCancel">Cancel</button>
+        <button id="cReset">Reset to Profile Defaults</button>
+        <button id="cSave">Save</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.remove(); });
+  overlay.querySelector('#cCancel').onclick=()=>overlay.remove();
+  overlay.querySelector('#cReset').onclick=()=>{ saveSel(null); localStorage.removeItem('suppSel:'+getProfileKey()); overlay.remove(); renderSupplements(); };
+  overlay.querySelector('#cSave').onclick=()=>{
+    const boxes=[...overlay.querySelectorAll('input[type=checkbox][data-k]')];
+    const arr=boxes.filter(b=>b.checked).map(b=>b.getAttribute('data-k'));
+    saveSel(arr); overlay.remove(); renderSupplements();
+  };
+}
+
+/*************************
+ * Existing app bootstrapping
+ *************************/
+// Populate profile selector and attach events
+(function initApp(){
+  const profileSel = document.getElementById('profileSel');
+  profileSel.innerHTML = Object.keys(PROFILES).map(n=>`<option value="${n}">${n}</option>`).join('');
+  profileSel.value = "You (44)";
+
+  // Tab switching
+  document.querySelectorAll('.tab').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('[id^=tab-]').forEach(el=>el.classList.add('hidden'));
+      document.getElementById('tab-'+tab).classList.remove('hidden');
+      if(tab==='supps') renderSupplements();
+    };
+  });
+
+  // Schedule inputs affect times shown
+  ['timeWake','timeBreakfast','timeSnack1','timeLunch','timeSnack2','timeDinner','timeSnack3','timeBed']
+    .forEach(id=>document.getElementById(id).addEventListener('change', ()=>renderSupplements()));
+
+  document.getElementById('customizeSupps').addEventListener('click', openCustomize);
+
+  renderSupplements();
+})();
+</script>
+</body>
+</html>
